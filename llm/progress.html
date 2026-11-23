@@ -44,6 +44,7 @@
   <div class="legend">
     <span><span class="dot" style="background:#6af"></span> Train loss</span>
     <span><span class="dot" style="background:#f66"></span> Val loss</span>
+    <span id="cmp-legend" style="display:none;"><span class="dot" style="background:#fb5"></span> <span id="cmp-legend-label">Compare val</span></span>
     <span><span class="dot" style="background:#4a9"></span> Phase boundary</span>
   </div>
 
@@ -51,22 +52,36 @@
     <canvas id="lossChart" height="400"></canvas>
   </div>
 
+  <div id="rl-section" style="display:none;">
+    <div class="legend">
+      <span><span class="dot" style="background:#5d9"></span> Critic acc (%)</span>
+      <span><span class="dot" style="background:#fb5"></span> RL reward</span>
+      <span><span class="dot" style="background:#c8f"></span> Trust-region KL</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="rlChart" height="240"></canvas>
+    </div>
+  </div>
+
   <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    const logFile   = urlParams.get('log') || 'train_log.csv';
-    const CSV_URL   = '/' + logFile;  // assumes server root is project root
-    const REFRESH_MS = 30000;
+    const urlParams   = new URLSearchParams(window.location.search);
+    const logFile     = urlParams.get('log') || 'train_log.csv';
+    const compareFile = urlParams.get('compare') || null;
+    const REFRESH_MS  = 30000;
 
     let chart;
+    let rlChart;
 
-    async function loadData() {
+    async function loadCsv(filePath, isPrimary = true) {
       try {
-        const res = await fetch(CSV_URL + '?t=' + Date.now());
-    if (res.status === 404) {
-      document.getElementById('status').textContent =
-        `CSV not found: ${logFile} — is training running?`;
-      return [];
-    }
+        const res = await fetch('/' + filePath + '?t=' + Date.now());
+        if (res.status === 404) {
+          if (isPrimary) {
+            document.getElementById('status').textContent =
+              `CSV not found: ${filePath} — is training running?`;
+          }
+          return [];
+        }
         if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
         const text = await res.text();
         const lines = text.trim().split('\n').filter(l => l.length > 0);
@@ -76,13 +91,20 @@
         const rows = lines.filter(l => /^\d/.test(l)).map(l => l.split(','));
         if (isLoopedHeader) {
           const idx = name => firstCols.indexOf(name);
+          const optNum = (r, name) => {
+            const i = idx(name);
+            return (i >= 0 && r[i] !== undefined && r[i].trim() !== '') ? +r[i] : null;
+          };
           return rows.map(r => ({
-            step:   +r[idx('step')],
-            phase:  r[idx('stage')],
-            layout: r[idx('layout')],
-            train:  +r[idx('train_ce')],
-            val:    +r[idx('val_ce')],
-            lr:     +r[idx('lr')]
+            step:       +r[idx('step')],
+            phase:      r[idx('stage')],
+            layout:     r[idx('layout')],
+            train:      +r[idx('train_ce')],
+            val:        +r[idx('val_ce')],
+            lr:         +r[idx('lr')],
+            critic_acc: optNum(r, 'critic_acc'),
+            reward:     optNum(r, 'reward'),
+            kl:         optNum(r, 'kl')
           }));
         }
         return rows.map(r => ({
@@ -94,12 +116,29 @@
           lr:       +r[5]
         }));
       } catch (e) {
-        document.getElementById('status').textContent = 'Error loading CSV: ' + e.message;
+        if (isPrimary) {
+          document.getElementById('status').textContent = 'Error loading CSV: ' + e.message;
+        }
         return null;
       }
     }
 
-    function render(data) {
+    function render(rawData, rawCmp) {
+      let data = rawData;
+      let cmpVal = null;
+      let cmpLatest = null;
+      if (rawCmp && rawCmp.length > 0) {
+        const minLen = Math.min(rawData.length, rawCmp.length);
+        data = rawData.slice(0, minLen);
+        const cmpMap = new Map(rawCmp.map(d => [d.step, d.val]));
+        cmpVal = data.map((d, i) => cmpMap.has(d.step) ? cmpMap.get(d.step) : rawCmp[i].val);
+        cmpLatest = cmpVal[cmpVal.length - 1];
+        document.getElementById('cmp-legend').style.display = 'flex';
+        document.getElementById('cmp-legend-label').textContent = `Compare val (${compareFile.split('/').pop()})`;
+      } else {
+        document.getElementById('cmp-legend').style.display = 'none';
+      }
+
       const steps = data.map(d => d.step);
       const train = data.map(d => d.train);
       const val   = data.map(d => d.val);
@@ -122,29 +161,39 @@
       const ctx = document.getElementById('lossChart').getContext('2d');
       if (chart) chart.destroy();
 
+      const datasets = [
+        {
+          label: 'Train',
+          data: train,
+          borderColor: '#6af',
+          backgroundColor: '#6af',
+          pointRadius: 1,
+          tension: 0.2,
+        },
+        {
+          label: 'Val',
+          data: val,
+          borderColor: '#f66',
+          backgroundColor: '#f66',
+          pointRadius: 1,
+          tension: 0.2,
+        }
+      ];
+      if (cmpVal) {
+        datasets.push({
+          label: `Compare (${compareFile.split('/').pop()})`,
+          data: cmpVal,
+          borderColor: '#fb5',
+          backgroundColor: '#fb5',
+          borderDash: [5, 4],
+          pointRadius: 1,
+          tension: 0.2,
+        });
+      }
+
       chart = new Chart(ctx, {
         type: 'line',
-        data: {
-          labels: steps,
-          datasets: [
-            {
-              label: 'Train',
-              data: train,
-              borderColor: '#6af',
-              backgroundColor: '#6af',
-              pointRadius: 1,
-              tension: 0.2,
-            },
-            {
-              label: 'Val',
-              data: val,
-              borderColor: '#f66',
-              backgroundColor: '#f66',
-              pointRadius: 1,
-              tension: 0.2,
-            }
-          ]
-        },
+        data: { labels: steps, datasets },
         options: {
           responsive: true,
           interaction: { mode: 'index', intersect: false },
@@ -196,15 +245,111 @@
       });
 
       const latest = data[data.length - 1];
-      document.getElementById('status').textContent =
-        `Last eval: step ${latest.step}  |  ` +
-        `train ${latest.train.toFixed(4)}  val ${latest.val.toFixed(4)}  |  ` +
-        `layout ${latest.layout}  |  next refresh in ${REFRESH_MS/1000}s`;
+      let statusText =
+        `Last eval: step ${latest.step} (${latest.phase})  |  ` +
+        `train ${latest.train.toFixed(4)}  val ${latest.val.toFixed(4)}`;
+      if (cmpLatest !== null) {
+        const delta = latest.val - cmpLatest;
+        statusText += `  (cmp ${cmpLatest.toFixed(4)}, Δ ${delta >= 0 ? '+' : ''}${delta.toFixed(4)})`;
+      }
+      statusText += `  |  layout ${latest.layout}`;
+      if (latest.critic_acc !== null && latest.critic_acc !== undefined) {
+        statusText += `  |  critic ${(latest.critic_acc * 100).toFixed(1)}%  reward ${latest.reward >= 0 ? '+' : ''}${latest.reward.toFixed(3)}  kl ${latest.kl.toFixed(4)}`;
+      }
+      statusText += `  |  next refresh in ${REFRESH_MS/1000}s`;
+      document.getElementById('status').textContent = statusText;
+
+      // Optional RL / Co-evolving Critic panel
+      const hasRL = data.some(d => d.critic_acc !== null && d.critic_acc !== undefined);
+      const rlSection = document.getElementById('rl-section');
+      rlSection.style.display = hasRL ? 'block' : 'none';
+      if (hasRL) {
+        const rlCtx = document.getElementById('rlChart').getContext('2d');
+        if (rlChart) rlChart.destroy();
+        rlChart = new Chart(rlCtx, {
+          type: 'line',
+          data: {
+            labels: steps,
+            datasets: [
+              {
+                label: 'Critic acc (%)',
+                data: data.map(d => d.critic_acc !== null ? +(d.critic_acc * 100).toFixed(1) : null),
+                borderColor: '#5d9',
+                backgroundColor: '#5d9',
+                yAxisID: 'yAcc',
+                pointRadius: 1.5,
+                tension: 0.2,
+                spanGaps: false
+              },
+              {
+                label: 'RL reward',
+                data: data.map(d => d.reward),
+                borderColor: '#fb5',
+                backgroundColor: '#fb5',
+                yAxisID: 'yRL',
+                pointRadius: 1.5,
+                tension: 0.2,
+                spanGaps: false
+              },
+              {
+                label: 'KL',
+                data: data.map(d => d.kl),
+                borderColor: '#c8f',
+                backgroundColor: '#c8f',
+                yAxisID: 'yKL',
+                pointRadius: 1.5,
+                borderDash: [3, 3],
+                tension: 0.2,
+                spanGaps: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                title: { display: true, text: 'Step', color: '#888' },
+                ticks: { color: '#888' },
+                grid: { color: '#333' }
+              },
+              yAcc: {
+                type: 'linear',
+                position: 'left',
+                min: 0,
+                max: 100,
+                title: { display: true, text: 'Critic acc (%)', color: '#5d9' },
+                ticks: { color: '#5d9' },
+                grid: { color: '#333' }
+              },
+              yRL: {
+                type: 'linear',
+                position: 'right',
+                title: { display: true, text: 'Reward', color: '#fb5' },
+                ticks: { color: '#fb5' },
+                grid: { drawOnChartArea: false }
+              },
+              yKL: {
+                type: 'linear',
+                position: 'right',
+                min: 0,
+                title: { display: true, text: 'KL', color: '#c8f' },
+                ticks: { color: '#c8f' },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          }
+        });
+      }
     }
 
     async function refresh() {
-      const data = await loadData();
-      if (data && data.length) render(data);
+      const [data, cmp] = await Promise.all([
+        loadCsv(logFile, true),
+        compareFile ? loadCsv(compareFile, false) : Promise.resolve(null),
+      ]);
+      if (data && data.length) render(data, cmp);
     }
 
     refresh();

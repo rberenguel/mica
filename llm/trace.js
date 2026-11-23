@@ -7,26 +7,37 @@ const TEAL  = [42, 160, 180];
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
+const tokenizerCache = new Map();
 let session    = null;
 let tokenizer  = null;
 let traceData  = null;
 let activeLayer = 0;
 let activePos  = -1;
-let currentModelPath = './mica_trace.onnx';
-let currentModelLabel = 'Mica (5.4M)';
+let currentModelPath = './mica_looped_v3_trace.onnx';
+let currentModelLabel = 'Mica Looped v3 (4.85M)';
+let currentPrefixId = 2;
 
 // ── Model ─────────────────────────────────────────────────────────────────────
 
-async function loadModels(modelPath) {
-  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21/dist/';
+async function getTokenizer(url) {
+  if (!tokenizerCache.has(url)) {
+    tokenizerCache.set(url, await loadTokenizer(url));
+  }
+  return tokenizerCache.get(url);
+}
+
+async function loadModels(modelPath, tokenizerPath = './mica_tokenizer.json') {
+  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
   [session, tokenizer] = await Promise.all([
     ort.InferenceSession.create(modelPath, { executionProviders: ['wasm'] }),
-    loadTokenizer(),
+    getTokenizer(tokenizerPath),
   ]);
 }
 
 async function runTrace(prompt) {
-  const ids = tokenizer.encode(prompt).slice(-BLOCK_SIZE);
+  const encoded = tokenizer.encode(prompt);
+  const rawIds = currentPrefixId !== null ? [currentPrefixId, ...encoded] : encoded;
+  const ids = rawIds.slice(-BLOCK_SIZE);
   const T   = ids.length;
   if (T === 0) throw new Error('Prompt encoded to zero tokens.');
 
@@ -351,9 +362,15 @@ function renderLayerTabs(trace) {
 }
 
 function headLabel(h, nHead) {
-  // Assumes layout: 1 large (64d) + 2 med (32d) + 8 small (8d)
-  if (h === 0)        return 'Semantic 64d';
-  if (h <= 2)         return `Context ${h} · 32d`;
+  if (nHead === 8) {
+    // Looped v1 / v3 layout: 2 large (64d) + 2 med (32d) + 4 small (16d)
+    if (h < 2) return `Semantic ${h} · 64d`;
+    if (h < 4) return `Context ${h - 2} · 32d`;
+    return `Syntax ${h - 4} · 16d`;
+  }
+  // Origami layout: 1 large (64d) + 2 med (32d) + 8 small (8d)
+  if (h === 0) return 'Semantic 64d';
+  if (h <= 2)  return `Context ${h} · 32d`;
   return `Syntax ${h - 3} · 8d`;
 }
 
@@ -436,9 +453,11 @@ async function onTrace() {
   }
 }
 
-async function switchModel(path, label) {
+async function switchModel(path, label, tokenizerPath = './mica_tokenizer.json', prefixId = null) {
   currentModelPath = path;
   currentModelLabel = label;
+  currentPrefixId = prefixId;
+  activeLayer = 0;
 
   $('status').textContent = `Loading ${label}…`;
   $('trace-btn').disabled = true;
@@ -446,7 +465,7 @@ async function switchModel(path, label) {
   $('viz').style.display = 'none';
 
   try {
-    await loadModels(path);
+    await loadModels(path, tokenizerPath);
     $('status').textContent = `${label} ready.`;
     $('trace-btn').disabled = false;
   } catch (err) {
@@ -456,8 +475,7 @@ async function switchModel(path, label) {
 }
 
 async function init() {
-  tokenizer = await loadTokenizer();
-  await switchModel('./mica_trace.onnx', 'Mica (5.4M)');
+  await switchModel('./mica_looped_v3_trace.onnx', 'Mica Looped v3 (4.85M)', './tokenizer_v3.json', 2);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -480,7 +498,9 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.model-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      switchModel('./' + btn.dataset.model, btn.dataset.label);
+      const tokPath = './' + (btn.dataset.tokenizer || 'mica_tokenizer.json');
+      const prefixId = btn.dataset.prefixId !== undefined ? Number(btn.dataset.prefixId) : null;
+      switchModel('./' + btn.dataset.model, btn.dataset.label, tokPath, prefixId);
     });
   });
 

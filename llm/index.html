@@ -16,23 +16,27 @@
   <main>
     <div class="blurb">
       <p>
-        <strong>Mica</strong> is a tiny (5.4M parameter) Transformer trained on Project Gutenberg
-        and fine-tuned on hardboiled noir fiction — Dashiell Hammett, Black Mask magazine,
-        pulp detective stories. It is not meant to be useful, or even accurate. It was a fun experiment
-        in very small models, meant to sound like a 1920s dime-novel ghost.
+        <strong>Mica</strong> is a family of tiny Transformers trained 100% from scratch on
+        Project Gutenberg and hardboiled noir fiction — Dashiell Hammett, <em>Black Mask</em>
+        magazine, and 1920s pulp detective stories. It is not meant to be useful, or even
+        accurate. It is an experiment in how much voice and coherence you can squeeze out of
+        a few million parameters — a 1920s dime-novel ghost running locally in your browser.
       </p>
       <p>
-        The model uses an "origami" cyclic training architecture: during Gutenberg pre-training,
-        outer transformer layers are repeatedly folded (shared weights) and unfolded (restored)
-        as a regulariser. The final model is fully unfolded for inference. A smaller variant,
-        <strong>Cromulent Noir</strong> (2.5M parameters), was trained longer with the same
-        curriculum to see how low a tiny model can go.
+        The default model, <strong>Mica Looped v3 (4.85M)</strong>, is a wider (d=256)
+        <strong>Prelude → Convergent Looped Core (×6) → Coda</strong> architecture with
+        fused multi-resolution attention (2×64d + 2×32d + 4×16d), RMSNorm, QK-Norm, SwiGLU,
+        Value Residuals, an <strong>Engram 2-gram/3-gram hash memory</strong> for lexical
+        patterns, and Sequential Transformer-XL KV memory during training. Trained with the
+        <strong>Muon</strong> optimizer on a cleaned joint Gutenberg + Noir corpus
+        (<code>&lt;|lit|&gt;</code> / <code>&lt;|noir|&gt;</code>) with a co-evolving
+        from-scratch critic and trust-region RL.
       </p>
       <p>
-        A third variant, <strong>Cromulent Noir — Student</strong>, uses a teacher-student hybrid
-        objective: the model learns next-token prediction while also aligning its latent
-        representations with a slowly-updating teacher network. This regulariser encourages
-        richer, more stable contextual embeddings without increasing parameters.
+        Older milestones are kept below for comparison: <strong>Mica Looped v1 (3.7M)</strong>
+        (first ×4 looped core + critic RL), <strong>Mica Origami (5.4M)</strong> (10-layer
+        cyclic fold/unfold), <strong>Cromulent Noir (2.5M)</strong>, and
+        <strong>Cromulent Noir — Student (2.5M)</strong> (EMA teacher-student regularisation).
       </p>
       <p class="trace-link">
         <a href="trace.html">→ Open the token trace viewer</a> to visualise attention heads,
@@ -42,9 +46,11 @@
     <div>
       <label>Model</label>
       <div class="model-select" style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
-        <button class="model-btn active" data-model="mica_trace.onnx" data-label="Mica (5.4M)">Mica (5.4M)</button>
-        <button class="model-btn" data-model="mica_small_trace.onnx" data-label="Cromulent Noir (2.5M)">Cromulent Noir (2.5M)</button>
-        <button class="model-btn" data-model="mica_small_teacher_student_trace.onnx" data-label="Cromulent Noir — Student (2.5M)">Cromulent Noir — Student (2.5M)</button>
+        <button class="model-btn active" data-model="mica_looped_v3.onnx" data-label="Mica Looped v3 (4.85M)" data-tokenizer="tokenizer_v3.json" data-prefix-id="2">Mica Looped v3 (4.85M)</button>
+        <button class="model-btn" data-model="mica_looped.onnx" data-label="Mica Looped v1 + RL (3.7M)" data-tokenizer="mica_tokenizer.json">Mica Looped v1 + RL (3.7M)</button>
+        <button class="model-btn" data-model="mica.onnx" data-label="Mica Origami (5.4M)" data-tokenizer="mica_tokenizer.json">Mica Origami (5.4M)</button>
+        <button class="model-btn" data-model="mica_small.onnx" data-label="Cromulent Noir (2.5M)" data-tokenizer="mica_tokenizer.json">Cromulent Noir (2.5M)</button>
+        <button class="model-btn" data-model="mica_small_teacher_student.onnx" data-label="Cromulent Noir — Student (2.5M)" data-tokenizer="mica_tokenizer.json">Cromulent Noir — Student (2.5M)</button>
       </div>
     </div>
 
@@ -73,8 +79,8 @@
     <div class="controls">
       <div class="slider-group">
         <span>Temp</span>
-        <input id="temperature" type="range" min="0.5" max="1.4" step="0.05" value="0.65" />
-        <span id="temperature-display">0.65</span>
+        <input id="temperature" type="range" min="0.5" max="1.4" step="0.02" value="0.72" />
+        <span id="temperature-display">0.72</span>
       </div>
 
       <div class="slider-group">

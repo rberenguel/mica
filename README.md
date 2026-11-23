@@ -7,68 +7,66 @@
 
 It is also the title of one of the first (and one of my favourite) "hard boiled" detective novels I read, and one of the first written in Catalan, _De mica en mica s'omple la pica_, by Jaume Fuster. Sadly, there is no English translation (that I know of).
 
-Mica is a small, hand-crafted Transformer trained on hardboiled noir fiction. It is not meant to be useful. It is meant to sound like Dashiell Hammett.
+Mica is a small, hand-crafted Transformer trained **100% from scratch** on Project Gutenberg and hardboiled noir fiction — zero external LLMs, zero distillation. It is not meant to be useful. It is meant to sound like Dashiell Hammett.
 
 ![Mica generating noir prose in the browser](mica.png)
 
 ---
 
-## Architecture
+## Architecture — Mica Looped v3
 
-Mica is a decoder-only Transformer in the GPT lineage, deliberately constrained to prevent memorisation and force generalisation on a small corpus.
+The default model is **Mica Looped v3** (`4.85M` parameters): a wider **Prelude → Convergent Looped Core (×6) → Coda** Transformer (`1 + *6 + 1 = 8` effective layers) that trades raw layer count for iterative latent refinement, lexical hash memory, and sequential context.
 
 | Hyperparameter | Value |
 |---|---|
-| Layers | 10 |
-| Attention heads | 11 (non-uniform) |
-| Embedding dimension | 192 |
-| Context window | 512 tokens |
-| Vocabulary | 5 000 (BPE, trained on corpus) |
-| Positional encoding | RoPE (no learned position embeddings) |
-| Parameters | ~5.4M |
+| Structure | `1` Prelude + `*6` Looped Core + `1` Coda (8 effective layers) |
+| Attention heads | 8 (fused multi-resolution) |
+| Embedding dimension | 256 |
+| Context window | 256 tokens + 256 sequential KV memory (512 effective) |
+| Vocabulary | 5 000 (ByteLevel BPE, `<\|endoftext\|>`, `<\|lit\|>`, `<\|noir\|>`) |
+| Positional encoding | RoPE + QK-Norm |
+| Norms & MLP | RMSNorm + SwiGLU |
+| Lexical memory | Engram 2-gram / 3-gram hash tables (`8192 × 64 × 2`, context-gated) |
+| Parameters | ~4.85M |
 
-The 192 embedding dimensions are split into three parallel attention blocks, each 64 dimensions wide:
+The 256 embedding dimensions are split into three multi-resolution attention bands in a single fused projection:
 
-| Block | Heads | Head size | Role |
+| Band | Heads | Head size | Role |
 |---|---|---|---|
-| Large | 1 | 64 | Semantic tracking |
-| Medium | 2 | 32 | Context integration |
-| Small | 8 | 8 | Syntactic filtering |
+| Large | 2 | 64 | Long-range narrative & semantic tracking |
+| Medium | 2 | 32 | Clause & dialogue context |
+| Small | 4 | 16 | Local syntax & punctuation |
 
-Each block runs its own Q/K/V projections and a separate RoPE instance, then the outputs are concatenated and projected back. This gives heterogeneous attention resolution at no extra parameter cost.
+### Key design pieces
 
-### Origami folding
+- **Convergent random-depth looping:** During training, the shared core block runs for a random depth `K ∈ [4..8]` with per-loop RMSNorms, learned input injection, and deep supervision at the final two steps. At inference, `K = 6` hits the sweet spot of quality and speed.
+- **Engram lexical memory:** Fast 2-gram and 3-gram hash tables inject idiomatic phrases and names at the Prelude through a context-gated projection, freeing the looped core's attention heads for plot and voice.
+- **Value Residuals (`v0`):** The Prelude's value vectors are residually mixed into every core loop and the Coda, preventing feature drift across iterations.
+- **Sequential Transformer-XL KV memory:** Training streams consecutive chunks across documents with detached KV cache carry-over (`mem_len = 256`), giving the model 512 tokens of effective context.
+- **Muon + AdamW + WSD:** 2D hidden matrices are trained with Newton-Schulz orthogonalised **Muon**, embeddings/norms/Engram with AdamW, on a Warmup-Stable-Decay schedule.
+- **Co-evolving critic & trust-region RL:** A lightweight from-scratch `MicaCriticV3` co-evolves alongside the LM, scoring real vs. generated prose and driving periodic KL-anchored GRPO updates to curb repetition and tighten cadence.
 
-Mica uses an "origami" folding scheme where outer transformer layers can share weights across multiple passes during training, acting as a heavy compression regulariser. The inner layers (near the output) are never folded — they do the heavy lifting of next-token prediction. After training, the model is fully unfolded for inference.
+### Earlier model lineage (kept in the browser demo)
 
-Training uses a cyclic curriculum: the model is folded, trained, unfolded, and trained again. The shared outer layers learn robust features that the independent inner layers then specialise.
+- **Mica Looped v1 + RL (3.7M):** First `1 + *4 + 1` looped core (`d=256`, Origami kickstart + co-evolving critic RL).
+- **Mica Origami (5.4M):** 10-layer (`d=192`, 11 heads) cyclic fold/unfold Transformer. See the [n=10 cyclic training visualisation](https://mostlymaths.net/mica/plots/training_n10.html).
+- **Cromulent Noir (2.5M) & Student (2.5M):** Compact Origami variants, including an EMA teacher-student latent regularisation run.
 
-The tokenizer is trained from scratch on the target corpus and includes two boundary tokens: `<|eos|>` (sentence boundary) and `<|endoftext|>` (paragraph/document boundary).
-
-The folding/unfolding process was a very slow, but seemingly "working" way of consistently reducing train and validation error without overfitting, although the improvements were very modest.
-
-See the _Training curves_ section for a link to how they looked for `n=10`.
+Design notes live in [`LOOPED_V3.md`](LOOPED_V3.md), [`LOOPED_V2.md`](LOOPED_V2.md), and [`rl_plan.md`](rl_plan.md).
 
 ---
 
 ## Corpus
 
-The training corpus is hardboiled detective fiction, assembled from public-domain sources.
+The training corpus combines two public-domain sources, tagged with `<|lit|>` and `<|noir|>` so the model learns clean English narrative structure alongside hardboiled voice:
 
-**Dashiell Hammett**
-- *The Continental Op* stories
-- *Red Harvest*
-- *The Dain Curse*
-- *The Maltese Falcon*
+**Project Gutenberg (`<|lit|>`)** — ~157M tokens across 1,401 narrative-filtered books (poetry, dictionaries, plays, and non-fiction filtered out; 43 unseen books held out for validation).
 
-**Pulp magazines** (pre-1928, via archive.org)
-- *Black Mask* (where Hammett first published)
-- *Detective Story Magazine*
-- *Dime Detective*
-- *True Detective Mysteries*
-- *Hooded Detective*
+**Hardboiled Noir (`<|noir|>`)** — ~6.1M train / 634K val tokens:
+- **Dashiell Hammett:** *The Continental Op* stories, *Red Harvest*, *The Dain Curse*, *The Maltese Falcon*
+- **Pre-1928 pulp magazines (via archive.org):** *Black Mask*, *Detective Story Magazine*, *Dime Detective*, *True Detective Mysteries*, *Hooded Detective*
 
-Total corpus: ~6.6M tokens after cleaning. The `clean_corpus.py` script strips OCR artifacts, magazine headers, table-of-contents lines, and Gutenberg boilerplate from raw downloads.
+`clean_corpus.py` strips OCR artifacts, magazine headers, table-of-contents lines, and Gutenberg boilerplate from raw downloads.
 
 ---
 
@@ -78,160 +76,115 @@ Total corpus: ~6.6M tokens after cleaning. The `clean_corpus.py` script strips O
 uv sync
 ```
 
-Python 3.13+, PyTorch with MPS backend (Apple Silicon). CPU fallback works but is slow.
+Python 3.13+, PyTorch with MPS backend (Apple Silicon). CPU fallback works but is slower.
 
 ---
 
-## Training
+## Training (Looped v3)
 
-Training runs in two phases. All steps must be run in order.
+**Step 1 — Build the balanced v3 tokenizer and encode both corpora**
 
-**Step 1 — Build tokenizer and encode the noir corpus**
-
-`prepare.py` trains the BPE tokenizer on the noir corpus and encodes it.
+Trains a 5 000-token BPE tokenizer (`data/v3/tokenizer_v3.json`) on a balanced 50/50 sample of filtered Gutenberg narrative and Noir, then encodes `lit_{train,val}.bin` and `noir_{train,val}.bin`.
 
 ```bash
-uv run python src/prepare.py
+uv run python src/prepare_v3.py
 ```
 
-**Step 2 — Encode Gutenberg books**
+**Step 2 — Phase 1: Joint `<|lit|>` + `<|noir|>` pre-training**
 
-Encodes the Project Gutenberg books using the tokenizer from step 1.
+Trains the `1 + *6 + 1` convergent looped architecture with Muon + WSD + Sequential KV memory + live `MicaCriticV3` + interleaved GRPO (`models/experiments/looped_v3/`).
 
 ```bash
-uv run python src/prepare_wiki.py
+uv run python src/train_looped_v3.py \
+  --steps 21000 --batch-size 16 --grad-accum 2 \
+  --save-dir models/experiments/looped_v3 \
+  --log-csv logs/v3_joint.csv
 ```
 
-**Step 3 — Phase 1: grammar pre-training**
+**Step 3 — Phase 2: Noir specialisation with 25% `<|lit|>` replay**
 
-Pre-trains on the Gutenberg corpus (~150K steps, cyclic fold/unfold) to learn English syntax and general semantics. Saves to `models/experiments/origami/mica_origami_cyclic_n10.pt`.
+Shifts the mixture to 75% Noir / 25% Gutenberg at lower learning rate so the model locks into 1920s pulp voice without losing grammatical range (`noir_val = 3.5235`, ppl `33.90`).
 
 ```bash
-uv run python src/train_origami_cyclic.py --n-layer 10
+uv run python src/train_looped_v3.py \
+  --resume models/experiments/looped_v3_ext/best.pt \
+  --noir-only --lit-replay-prob 0.25 \
+  --steps 10000 --lr-muon 0.004 --lr-adam 2e-4 \
+  --save-dir models/experiments/looped_v3_noir_ext \
+  --log-csv logs/v3_noir_ext.csv
 ```
-
-**Step 4 — Phase 2: style fine-tuning**
-
-Fine-tunes on the noir corpus (~14K steps) at low learning rate, loading from the phase 1 checkpoint. The low learning rate shifts the style without destroying the grammatical foundation.
-
-```bash
-uv run python src/train_origami2_cyclic.py
-```
-
-The final weights are saved to `models/current/mica_origami_v2.pt`.
-
-### Training curves
-
-See the [n=10 cyclic training visualisation](https://mostlymaths.net/mica/plots/training_n10.html) — train and validation loss across 7 fold/unfold phases, from 8.5 down to 3.07. The magnifier lets you hover to zoom into any section and see how each phase ends lower than the last.
 
 ---
 
-## Generation
-
-```bash
-uv run python src/generate_origami.py "The fat man leaned back"
-uv run python src/generate_origami.py --temperature 0.9 --max-new-tokens 100
-```
-
-### Examples
+## Examples (Mica Looped v3)
 
 | Prompt | Output |
 |---|---|
-| `The fat man leaned back` | The fat man leaned back and faced the man with a lean black face, and asked: "Maybe you'd better come back to town?" |
-| `She walked into the room` | She walked into the room and froze the plump curtains. |
-| `I lit a cigarette` | I lit a cigarette and drank another. |
-| `A bullet whizzed past` | A bullet whizzed past him. Answered him. |
+| `The rain came down hard on` | The rain came down hard on the side. A little while later, the light was burning, a light came down the dark. The shadow of a road drove up to the top of the hill. The mist was bright as it was, and the moonlight had shone through a window. ... The storm sprawled off. The moon was in a big building. |
+| `The fat man leaned back` | The fat man leaned back in a chair and looked at the young man. "I am going to take care of you," he said, "and I shall let you see that you are not going out." He took the hand from the man's pocket and put it on... |
 
-![Mica generating noir prose in the browser](mica.png)
-
-Generation stops naturally at sentence or document boundaries. Lower temperature is more rigid, higher is more chaotic.
+Generation uses top-k (`k = 40`), light repetition penalty (`1.15`), and OCR artifact filtering. Lower temperature is more grounded; higher is more hallucinatory.
 
 ---
 
 ## Browser demo
 
-Export the trained model to ONNX and serve the `llm/` folder locally.
+Export Mica Looped v3 to ONNX and serve the `llm/` folder locally:
 
 ```bash
-# Export to ONNX (inference + trace with attention weights)
-uv run python src/export_onnx_origami.py
+# Export to ONNX (inference + trace with attention weights & logit lens)
+uv run python src/export_onnx_looped_v3.py
 
-# Serve
+# Serve locally
 python -m http.server 8080 --directory llm
 ```
 
-Open `http://localhost:8080` for generation, `http://localhost:8080/trace.html` for the token trace viewer with attention head visualisation.
+Open `http://localhost:8080` for text generation, or `http://localhost:8080/trace.html` for the token trace viewer. Both default to **Mica Looped v3 (4.85M)** and let you switch between all earlier models in the browser.
 
 The trace viewer shows:
-- **Token predictions** — what the model predicts at each layer (logit lens)
-- **Attention maps** — per-head attention weights for every token
-- **Residual stream** — how representations evolve through the network
-
----
-
-## DPO — encoding taste into the weights
-
-Mica includes a Direct Preference Optimisation pipeline for refining style. Generate candidate completions, rank them, and train the model to prefer your taste.
-
-```bash
-# Generate candidates
-uv run python src/dpo_generate.py --prompts dpo_prompts.txt --output dpo_candidates.json
-
-# Rank in browser (open llm/rank.html, load dpo_candidates.json)
-
-# Train DPO
-uv run python src/dpo_train.py --pairs dpo_rankings.json --output mica_dpo.pt
-```
-
-See `dpo.md` for the full guide.
+- **Attention maps** — per-head weights across all 8 multi-resolution heads (`2×64d + 2×32d + 4×16d`)
+- **Logit lens** — top prediction at each layer (`L0` Prelude → `L1..L6` Looped Core → `L7` Coda → final)
+- **Attention entropy** — focus vs. diffusion per head × layer
+- **Residual stream** — L2 norm evolution from embedding through each loop to final output
 
 ---
 
 ## Project layout
 
 ```
-src/                        # Python scripts (training, generation, export)
-├── generate_origami.py     # CLI generation
-├── train_origami2_cyclic.py
-├── export_onnx_origami.py
+src/
+├── prepare_v3.py                  # v3 narrative filter, tokenizer & binary encoder
+├── model_looped_v3.py             # Looped v3 architecture (Engram, XL-KV, ValueRes, Critic)
+├── train_looped_v3.py             # Muon + AdamW + WSD + co-evolving critic & GRPO
+├── export_onnx_looped_v3.py       # Export v3 inference + trace ONNX + tokenizer_v3.json
+├── model_looped.py                # Looped v1 architecture
+├── train_origami_cyclic.py        # Legacy Origami cyclic trainer
 └── ...
 
 models/
-├── current/                # Best model, tokenizer, checkpoint
-│   ├── mica_origami_v2.pt
-│   ├── mica_origami_v2_ckpt.pt
-│   └── mica_tokenizer.json
-├── experiments/            # All training runs
-│   ├── origami/
-│   ├── hourglass/
-│   ├── baseline/
-│   └── dpo/
-└── backups/                # Pre-DPO, pre-extension checkpoints
+├── experiments/
+│   ├── looped_v3_noir_ext/        # Default Mica Looped v3 checkpoint (best.pt)
+│   ├── looped_v3/                 # Phase 1 joint checkpoint
+│   ├── looped_v2_1_noir/          # Looped v2.1 experiment
+│   ├── origami/                   # Legacy Origami checkpoints
+│   └── ...
+└── current/                       # Legacy Origami default weights
 
-data/                       # Encoded token binaries
-├── train.bin               # Noir corpus (training)
-├── val.bin                 # Noir corpus (validation)
-├── wiki_train.bin          # Gutenberg corpus (training)
-└── wiki_val.bin            # Gutenberg corpus (validation)
+data/
+├── v3/                            # v3 tokenizer_v3.json + lit/noir train & val binaries
+└── ...                            # Legacy v1/Origami binaries
 
-logs/                       # CSV training logs
-├── origami/                # Main runs
-├── failed/                 # Abandoned experiments
-└── hourglass/
+llm/                               # Self-contained browser demo (ONNX + onnxruntime-web)
+├── index.html                     # Generation UI (defaults to Mica Looped v3)
+├── trace.html                     # Token trace & attention visualiser
+├── mica.js / trace.js / tokenizer.js
+├── mica_looped_v3.onnx            # v3 inference model (24.2 MB)
+├── mica_looped_v3_trace.onnx      # v3 trace model (24.2 MB)
+├── tokenizer_v3.json              # v3 tokenizer
+└── ...                            # Archived v1 / Origami / Cromulent ONNX models
 
-llm/                        # Browser demo (GitHub Pages)
-├── index.html              # Generation UI
-├── trace.html              # Attention visualiser
-├── mica.onnx               # Inference model
-├── mica_trace.onnx         # Trace model
-└── ...
-
-corpus/                     # Raw and cleaned text files
+corpus/                            # Raw and cleaned noir text files
 ```
-
-Convenience symlinks in the project root:
-- `mica.pt` → `models/current/mica_origami_v2.pt`
-- `mica_tokenizer.json` → `models/current/mica_tokenizer.json`
 
 ---
 
@@ -242,21 +195,11 @@ Convenience symlinks in the project root:
 ```bash
 uv run python src/download_corpus.py          # download everything in ITEMS
 uv run python src/clean_corpus.py --rebuild   # clean all corpus/raw/*.txt → corpus/corpus.txt
-uv run python src/prepare.py                  # retrain tokenizer and re-encode
-uv run python src/prepare_wiki.py             # re-encode Wikipedia with the new tokenizer
+uv run python src/prepare_v3.py               # rebuild v3 tokenizer & binaries
 ```
 
 ---
 
-## Publishing to GitHub Pages
+## Static hosting
 
-The `llm/` folder is a self-contained static site. To publish:
-
-```bash
-# Ensure the ONNX model and tokenizer are in llm/
-ls llm/mica.onnx llm/mica_trace.onnx llm/mica_tokenizer.json
-
-# Push to GitHub Pages (using the gh-pages branch or GitHub Actions)
-```
-
-The generation UI (`index.html`) and trace viewer (`trace.html`) both load the ONNX model via `onnxruntime-web` and run entirely in the browser — no server required after the initial page load.
+The `llm/` folder is a self-contained static site. Both `index.html` and `trace.html` load the ONNX models via `onnxruntime-web` and run entirely in the browser — no backend server required after the initial page load.
