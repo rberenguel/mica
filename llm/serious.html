@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mica</title>
+  <link rel="icon" type="image/png" href="../icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Mica</h1>
+    <p class="subtitle"><a href="https://github.com/rberenguel/mica">De mica en mica s'omple la pica</a></p>
+  </header>
+
+  <main>
+    <div class="blurb">
+      <p>
+        <strong>Mica</strong> is a family of tiny Transformers trained 100% from scratch on
+        Project Gutenberg and hardboiled noir fiction — Dashiell Hammett, <em>Black Mask</em>
+        magazine, and 1920s pulp detective stories. It is not meant to be useful, or even
+        accurate. It is an experiment in how much voice and coherence you can squeeze out of
+        a few million parameters — a 1920s dime-novel ghost running locally in your browser.
+      </p>
+      <p>
+        The default model, <strong>Mica Looped v3 (4.85M)</strong>, is a wider (d=256)
+        <strong>Prelude → Convergent Looped Core (×6) → Coda</strong> architecture with
+        fused multi-resolution attention (2×64d + 2×32d + 4×16d), RMSNorm, QK-Norm, SwiGLU,
+        Value Residuals, an <strong>Engram 2-gram/3-gram hash memory</strong> for lexical
+        patterns, and Sequential Transformer-XL KV memory during training. Trained with the
+        <strong>Muon</strong> optimizer on a cleaned joint Gutenberg + Noir corpus
+        (<code>&lt;|lit|&gt;</code> / <code>&lt;|noir|&gt;</code>) with a co-evolving
+        from-scratch critic and trust-region RL.
+      </p>
+      <p>
+        Older milestones are kept below for comparison: <strong>Mica Looped v1 (3.7M)</strong>
+        (first ×4 looped core + critic RL), <strong>Mica Origami (5.4M)</strong> (10-layer
+        cyclic fold/unfold), <strong>Cromulent Noir (2.5M)</strong>, and
+        <strong>Cromulent Noir — Student (2.5M)</strong> (EMA teacher-student regularisation).
+      </p>
+      <p class="trace-link">
+        <a href="index.html">← Typewriter mode</a> ·
+        <a href="trace.html">→ Open the token trace viewer</a> to visualise attention heads,
+        residual streams, and per-layer predictions as the model generates each token.
+      </p>
+    </div>
+    <div>
+      <label>Model</label>
+      <div class="model-select" style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+        <button class="model-btn active" data-model="mica_looped_v3.onnx" data-label="Mica Looped v3 (4.85M)" data-tokenizer="tokenizer_v3.json" data-prefix-id="2">Mica Looped v3 (4.85M)</button>
+        <button class="model-btn" data-model="mica_looped.onnx" data-label="Mica Looped v1 + RL (3.7M)" data-tokenizer="mica_tokenizer.json">Mica Looped v1 + RL (3.7M)</button>
+        <button class="model-btn" data-model="mica.onnx" data-label="Mica Origami (5.4M)" data-tokenizer="mica_tokenizer.json">Mica Origami (5.4M)</button>
+        <button class="model-btn" data-model="mica_small.onnx" data-label="Cromulent Noir (2.5M)" data-tokenizer="mica_tokenizer.json">Cromulent Noir (2.5M)</button>
+        <button class="model-btn" data-model="mica_small_teacher_student.onnx" data-label="Cromulent Noir — Student (2.5M)" data-tokenizer="mica_tokenizer.json">Cromulent Noir — Student (2.5M)</button>
+      </div>
+    </div>
+
+    <div>
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" rows="4" spellcheck="false">The rain came down hard on</textarea>
+      <div class="examples-row" style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.4rem;">
+        <button class="example-btn" data-text="The rain came down hard on">The rain</button>
+        <button class="example-btn" data-text="The fat man leaned back">The fat man</button>
+        <button class="example-btn" data-text="I lit a cigarette">I lit a cigarette</button>
+        <button class="example-btn" data-text="She walked into the room">She walked in</button>
+        <button class="example-btn" data-text="A bullet whizzed past">A bullet</button>
+        <button class="example-btn" data-text="The dame walked in">The dame</button>
+        <button class="example-btn" data-text="He was dead when I found him">He was dead</button>
+        <button class="example-btn" data-text="The gun was cold">The gun</button>
+        <button class="example-btn" data-text="It was a dark night">Dark night</button>
+        <button class="example-btn" data-text="The door creaked open">Creaked door</button>
+      </div>
+    </div>
+
+    <div>
+      <label for="output">Output</label>
+      <pre id="output"></pre>
+    </div>
+
+    <div class="controls">
+      <div class="slider-group">
+        <span>Temp</span>
+        <input id="temperature" type="range" min="0.5" max="1.4" step="0.02" value="0.72" />
+        <span id="temperature-display">0.72</span>
+      </div>
+
+      <div class="slider-group">
+        <label for="max-tokens" style="margin:0">Tokens</label>
+        <input id="max-tokens" type="number" min="10" max="500" value="200" />
+      </div>
+
+      <div class="buttons">
+        <button id="stop-btn" disabled>Stop</button>
+        <button id="continue-btn" disabled>Continue</button>
+        <button id="generate-btn" disabled>Generate</button>
+      </div>
+    </div>
+
+    <span id="status">Loading model…</span>
+  </main>
+
+  <script type="module" src="mica.js"></script>
+</body>
+</html>

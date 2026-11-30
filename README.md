@@ -9,7 +9,7 @@ It is also the title of one of the first (and one of my favourite) "hard boiled"
 
 Mica is a small, hand-crafted Transformer trained **100% from scratch** on Project Gutenberg and hardboiled noir fiction — zero external LLMs, zero distillation. It is not meant to be useful. It is meant to sound like Dashiell Hammett.
 
-![Mica generating noir prose in the browser](mica.png)
+![Mica generating noir prose in the browser](mica_typewriter.jpg)
 
 ---
 
@@ -139,7 +139,7 @@ uv run python src/export_onnx_looped_v3.py
 python -m http.server 8080 --directory llm
 ```
 
-Open `http://localhost:8080` for text generation, or `http://localhost:8080/trace.html` for the token trace viewer. Both default to **Mica Looped v3 (4.85M)** and let you switch between all earlier models in the browser.
+Open `http://localhost:8080` for the **1928 hotel-room typewriter** UI (streaming character-by-character with swinging SVG typebar hammers, moving carriage, and mechanical key/bell sounds from [`orhun/daktilo`](https://github.com/orhun/daktilo)), `http://localhost:8080/serious.html` for the clean all-models workbench, or `http://localhost:8080/trace.html` for the token trace viewer. All three default to **Mica Looped v3 (4.85M)**.
 
 The trace viewer shows:
 - **Attention maps** — per-head weights across all 8 multi-resolution heads (`2×64d + 2×32d + 4×16d`)
@@ -175,9 +175,12 @@ data/
 └── ...                            # Legacy v1/Origami binaries
 
 llm/                               # Self-contained browser demo (ONNX + onnxruntime-web)
-├── index.html                     # Generation UI (defaults to Mica Looped v3)
+├── index.html                     # 1928 typewriter UI (Mica Looped v3 + daktilo audio)
+├── serious.html                   # Clean workbench UI (all 5 models)
 ├── trace.html                     # Token trace & attention visualiser
+├── typewriter.js / typewriter.css # Typewriter mechanics, SVG hammers & Web Audio engine
 ├── mica.js / trace.js / tokenizer.js
+├── sounds/                        # Mechanical typewriter samples (from orhun/daktilo)
 ├── mica_looped_v3.onnx            # v3 inference model (24.2 MB)
 ├── mica_looped_v3_trace.onnx      # v3 trace model (24.2 MB)
 ├── tokenizer_v3.json              # v3 tokenizer
