@@ -1,10 +1,10 @@
 import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.mjs';
-import { loadTokenizer } from './tokenizer.js';
+import { loadTokenizer } from '../tokenizer.js';
 
 // ── Model & Sampling Constants ───────────────────────────────────────────────
 
-const MODEL_PATH   = './mica_looped_v3.onnx';
-const TOKENIZER_PATH = './tokenizer_v3.json';
+const MODEL_PATH   = '../mica_looped_v3.onnx';
+const TOKENIZER_PATH = '../tokenizer_v3.json';
 const NOIR_TAG_ID  = 2;    // <|noir|> in tokenizer_v3.json
 const EOT_ID       = 0;    // <|endoftext|>
 const BLOCK_SIZE   = 512;
@@ -634,6 +634,10 @@ async function insertNewSheet(prefillText = '') {
 async function init() {
   buildTypebarBasket();
   $('sheet-location').textContent = pickNoirLocation();
+  const slips = Array.from(document.querySelectorAll('.slip-btn')).map((b) => b.dataset.text).filter(Boolean);
+  if (slips.length) {
+    renderPaper(slips[Math.floor(Math.random() * slips.length)], false);
+  }
   setLamp('busy', 'Loading Mica Looped v3…');
 
   try {

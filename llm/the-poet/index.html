@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Poet — Keats Looped v3</title>
+  <link rel="icon" type="image/png" href="../../icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=IM+Fell+English:ital@0;1&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="poet.css" />
+</head>
+<body>
+  <div class="candle-glow" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="study-header">
+    <div class="title-block">
+      <h1>The Poet</h1>
+      <span class="epigraph">“Here lies one whose name was writ in water.”</span>
+    </div>
+    <nav class="study-nav">
+      <a class="nav-link" href="../index.html">Home</a>
+      <a class="nav-link" href="../mica-noir/index.html">Mica Noir</a>
+    </nav>
+  </header>
+
+  <main class="study">
+    <!-- ── The Illuminated Vellum Sheet ──────────────────────────────────── -->
+    <section class="vellum-stage">
+      <article class="vellum" id="vellum">
+        <!-- Decorative filigree corner borders -->
+        <svg class="vellum-frame" viewBox="0 0 680 860" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="16" y="16" width="648" height="828" fill="none" stroke="rgba(120,78,38,0.28)" stroke-width="1" />
+          <rect x="22" y="22" width="636" height="816" fill="none" stroke="rgba(120,78,38,0.16)" stroke-width="0.7" />
+        </svg>
+
+        <!-- Permanent iron-gall cursive ink canvas -->
+        <canvas id="vellum-canvas" class="vellum-canvas" aria-label="Handwritten cursive poem on vellum"></canvas>
+
+        <!-- Animated goose-quill nib following the live cursive stroke trajectory -->
+        <svg id="quill-nib" class="quill-nib" viewBox="0 0 120 120" aria-hidden="true">
+          <!-- Feather vane -->
+          <path d="M 108 8 C 82 14, 58 34, 42 58 C 32 72, 22 86, 12 104 C 28 92, 48 80, 64 64 C 84 44, 100 24, 108 8 Z"
+                fill="url(#featherGrad)" stroke="#4c3824" stroke-width="0.8" />
+          <!-- Rachis (central shaft) -->
+          <path d="M 106 10 Q 56 54 6 114" fill="none" stroke="#d9cab0" stroke-width="1.8" stroke-linecap="round" />
+          <!-- Steel/cut nib tip -->
+          <path d="M 18 98 L 4 116 L 14 106 Z" fill="#231810" />
+          <defs>
+            <linearGradient id="featherGrad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="#8c7a62" />
+              <stop offset="45%" stop-color="#e5dac6" />
+              <stop offset="100%" stop-color="#f7f0e2" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <!-- Manuscript Header -->
+        <div class="folio-header">
+          <span id="folio-location">WENTWORTH PLACE · HAMPSTEAD</span>
+          <span id="folio-number">FOLIO I</span>
+        </div>
+
+        <div class="folio-divider" aria-hidden="true"><span>✦</span></div>
+
+        <!-- Spacer sized to the cursive canvas -->
+        <div id="canvas-stage" class="canvas-stage"></div>
+
+        <!-- Subtle footer status -->
+        <div class="folio-footer">
+          <span id="status-text">Warming the ink…</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Regency Writing Desk Controls ─────────────────────────────────── -->
+    <section class="desk-controls">
+      <div class="incipit-input-wrap">
+        <label for="opening-input">Opening Line</label>
+        <input
+          id="opening-input"
+          type="text"
+          spellcheck="false"
+          value="When I have fears that I may cease to be"
+          placeholder="Write an opening line…"
+        />
+      </div>
+
+      <div class="action-row">
+        <button id="inscribe-btn" class="wax-seal" disabled>
+          <span>Inscribe</span>
+        </button>
+        <button id="stop-btn" class="desk-btn" disabled>Stay Hand</button>
+        <button id="clear-btn" class="desk-btn">Fresh Vellum</button>
+        <button id="copy-btn" class="desk-btn">Copy Verse</button>
+      </div>
+
+      <div class="tuning-row">
+        <div class="form-tabs" role="group" aria-label="Poetic form">
+          <button class="form-tab active" data-form="shakespeare">Shakespearean (4·4·4·2)</button>
+          <button class="form-tab" data-form="petrarchan">Petrarchan (8·6)</button>
+          <button class="form-tab" data-form="ode">Free Ode</button>
+        </div>
+
+        <div class="heat-control">
+          <label for="temperature">Fever</label>
+          <input id="temperature" type="range" min="0.55" max="1.15" step="0.02" value="0.78" />
+          <span id="temp-display">0.78</span>
+        </div>
+      </div>
+
+      <div class="incipits">
+        <span class="incipits-label">Incipits</span>
+        <div class="incipits-row">
+          <button class="incipit-btn" data-text="When I have fears that I may cease to be">When I have fears…</button>
+          <button class="incipit-btn" data-text="Season of mists and mellow fruitfulness,">Season of mists…</button>
+          <button class="incipit-btn" data-text="Bright star, would I were stedfast as thou art--">Bright star…</button>
+          <button class="incipit-btn" data-text="Much have I travell'd in the realms of gold,">Realms of gold…</button>
+          <button class="incipit-btn" data-text="Deep in the shady sadness of a vale">Shady sadness of a vale…</button>
+          <button class="incipit-btn" data-text="The moon has risen o'er the silent sea,">The moon has risen…</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="study-footer">
+      <p>
+        4.85M-parameter Convergent Looped Transformer trained from scratch on Romantic &amp; lyric verse (Keats, Byron, Wordsworth, Blake, Shakespeare, Rossetti, Wilde, Swinburne, Burns).
+        Runs locally in your browser via ONNX Runtime Web with phonetic rhyme &amp; pentameter guidance.
+      </p>
+    </footer>
+  </main>
+
+  <script type="module" src="poet.js"></script>
+</body>
+</html>

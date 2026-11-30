@@ -139,13 +139,25 @@ uv run python src/export_onnx_looped_v3.py
 python -m http.server 8080 --directory llm
 ```
 
-Open `http://localhost:8080` for the **1928 hotel-room typewriter** UI (streaming character-by-character with swinging SVG typebar hammers, moving carriage, and mechanical key/bell sounds from [`orhun/daktilo`](https://github.com/orhun/daktilo)), `http://localhost:8080/serious.html` for the clean all-models workbench, or `http://localhost:8080/trace.html` for the token trace viewer. All three default to **Mica Looped v3 (4.85M)**.
+Open `http://localhost:8080` for the two-way chooser between **Mica Noir** (`/mica-noir/` — 1928 hotel-room typewriter with swinging SVG hammers and [`orhun/daktilo`](https://github.com/orhun/daktilo) audio) and **The Poet** (`/the-poet/` — candlelit vellum with live single-stroke cursive), or jump to `/serious.html` (all-models workbench) and `/trace.html` (token trace viewer). All four default to **Looped v3 (4.85M)**.
 
 The trace viewer shows:
 - **Attention maps** — per-head weights across all 8 multi-resolution heads (`2×64d + 2×32d + 4×16d`)
 - **Logit lens** — top prediction at each layer (`L0` Prelude → `L1..L6` Looped Core → `L7` Coda → final)
 - **Attention entropy** — focus vs. diffusion per head × layer
 - **Residual stream** — L2 norm evolution from embedding through each loop to final output
+
+---
+
+## The Poet — Romantic Verse & Sonnets (`llm/the-poet/`)
+
+Using the same 4.85M Looped v3 Gutenberg foundation (`models/experiments/looped_v3_ext/best.pt`), a companion poetry branch was fine-tuned on 22 public-domain Romantic & lyric volumes (John Keats, Byron, Wordsworth, Blake, Milton, Shakespeare's Sonnets, Emily Dickinson, Christina Rossetti, Elizabeth & Robert Browning, Yeats, Spenser, Swinburne, Poe, Burns, Wilde), followed by a rhymed-only SFT pass (`src/prepare_keats_rhymed.py`).
+
+![The Poet inscribing a sonnet in cursive on vellum](the_poet.jpg)
+
+Open `http://localhost:8080/the-poet/` (when serving `llm/`) for the candlelit vellum & goose-quill UI:
+- **Continuous single-stroke cursive (`llm/the-poet/cursive.js`):** Renders every word directly onto `<canvas>` using Chaikin spline smoothing, organic hand jitter, and angled broad-nib pressure modulation.
+- **Rhyme- & meter-guided decoding (`llm/the-poet/poet.js`, `src/generate_keats.py`):** Supports Shakespearean (`4·4·4·2`, `ABAB CDCD EFEF GG`), Petrarchan (`8·6`, `ABBAABBA CDCDCD`), and Free Ode modes from any opening word or phrase.
 
 ---
 
@@ -175,18 +187,24 @@ data/
 └── ...                            # Legacy v1/Origami binaries
 
 llm/                               # Self-contained browser demo (ONNX + onnxruntime-web)
-├── index.html                     # 1928 typewriter UI (Mica Looped v3 + daktilo audio)
+├── index.html                     # Two-way split-screen chooser (Mica Noir / The Poet)
+├── mica-noir/                     # 1928 typewriter UI (Mica Looped v3 + daktilo audio)
+│   ├── index.html / typewriter.js / typewriter.css
+│   └── sounds/                    # Mechanical typewriter samples (from orhun/daktilo)
+├── the-poet/                      # Regency vellum & cursive sonnet demo (Keats Looped v3)
+│   ├── index.html / poet.js / poet.css / cursive.js
+│   ├── keats_looped_v3.onnx       # Rhymed-SFT Keats Looped v3 model (24.2 MB)
+│   └── tokenizer_v3.json / tokenizer.js
+├── img/                           # Preview thumbnails for the chooser
 ├── serious.html                   # Clean workbench UI (all 5 models)
 ├── trace.html                     # Token trace & attention visualiser
-├── typewriter.js / typewriter.css # Typewriter mechanics, SVG hammers & Web Audio engine
 ├── mica.js / trace.js / tokenizer.js
-├── sounds/                        # Mechanical typewriter samples (from orhun/daktilo)
 ├── mica_looped_v3.onnx            # v3 inference model (24.2 MB)
 ├── mica_looped_v3_trace.onnx      # v3 trace model (24.2 MB)
 ├── tokenizer_v3.json              # v3 tokenizer
 └── ...                            # Archived v1 / Origami / Cromulent ONNX models
 
-corpus/                            # Raw and cleaned noir text files
+corpus/                            # Raw and cleaned noir & poetry text files
 ```
 
 ---

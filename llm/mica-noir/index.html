@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mica — Hardboiled Typewriter</title>
+  <link rel="icon" type="image/png" href="../../icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="typewriter.css" />
+</head>
+<body>
+  <!-- Atmospheric hotel-room overlays -->
+  <div class="blinds-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <header class="desk-header">
+    <div class="brand">
+      <h1>MICA</h1>
+      <span class="proverb">
+        <a href="https://github.com/rberenguel/mica" target="_blank" rel="noopener">De mica en mica s'omple la pica</a>
+      </span>
+    </div>
+    <nav class="desk-nav">
+      <button id="sound-toggle" class="brass-pill active" title="Toggle mechanical typewriter sound">
+        <span class="pill-dot"></span>
+        <span id="sound-label">Sound ON</span>
+      </button>
+      <a class="nav-link" href="../index.html">Home</a>
+      <a class="nav-link" href="../the-poet/index.html">The Poet</a>
+      <a class="nav-link" href="../serious.html">Workbench</a>
+      <a class="nav-link" href="../trace.html">Token Trace</a>
+    </nav>
+  </header>
+
+  <main class="desk">
+    <!-- ── The Typewriter ─────────────────────────────────────────────────── -->
+    <section class="typewriter" id="typewriter">
+
+      <!-- Moving carriage: paper rises upward out of a stationary typewriter -->
+      <div class="carriage-track" id="carriage-track">
+        <div class="carriage" id="carriage">
+          <!-- Aged bond paper sheet feeding upward -->
+          <div class="paper" id="paper">
+            <div class="paper-coffee-ring" aria-hidden="true"></div>
+            <div class="paper-margin-line" aria-hidden="true"></div>
+            <div class="paper-header">
+              <span id="sheet-location">891 POST ST · SAN FRANCISCO</span>
+              <span id="sheet-number">SHEET 01</span>
+            </div>
+            <div
+              id="paper-text"
+              class="paper-text"
+              contenteditable="true"
+              spellcheck="false"
+              aria-label="Typewriter sheet — type your opening line here"
+            >The rain came down hard on</div>
+          </div>
+
+          <!-- Chrome paper bail + ruler bar -->
+          <div class="paper-bail" aria-hidden="true">
+            <span class="bail-roller left"></span>
+            <div class="bail-ruler">
+              <span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span>
+            </div>
+            <span class="bail-roller right"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Black rubber platen roller with knurled chrome knobs -->
+      <div class="platen-assembly">
+        <button class="platen-knob left" data-action="pull-sheet" title="Roll sheet out to read in full" aria-label="Roll sheet out to read"></button>
+        <div class="platen-shaft left" aria-hidden="true"></div>
+        <div class="platen-roller" aria-hidden="true">
+          <!-- Strike-point ribbon guide (vibrator) -->
+          <div class="ribbon-guide" id="ribbon-guide">
+            <div class="ribbon-fork left"></div>
+            <div class="ribbon-band"></div>
+            <div class="ribbon-fork right"></div>
+          </div>
+        </div>
+        <div class="platen-shaft right" aria-hidden="true"></div>
+        <button class="platen-knob right" data-action="pull-sheet" title="Roll sheet out to read in full" aria-label="Roll sheet out to read"></button>
+      </div>
+
+      <!-- Cast-iron chassis + recessed typebar hammer basket -->
+      <div class="chassis">
+        <div class="chassis-trim" aria-hidden="true"></div>
+
+        <!-- SVG Typebar Basket (17 fanned metal hammers) -->
+        <div class="typebar-well" aria-hidden="true">
+          <svg id="typebar-svg" viewBox="0 0 600 115" preserveAspectRatio="xMidYMax meet">
+            <defs>
+              <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#3a3733" />
+                <stop offset="45%" stop-color="#a8a095" />
+                <stop offset="100%" stop-color="#2c2926" />
+              </linearGradient>
+              <linearGradient id="slug" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c9c0b1" />
+                <stop offset="100%" stop-color="#58524a" />
+              </linearGradient>
+            </defs>
+            <!-- Semicircular slotted segment -->
+            <path d="M 110 115 A 190 105 0 0 1 490 115" fill="none" stroke="#302b26" stroke-width="14" />
+            <path d="M 122 115 A 178 96 0 0 1 478 115" fill="none" stroke="#141210" stroke-width="5" />
+            <!-- Typebar hammers injected by JS -->
+            <g id="hammers-group"></g>
+            <!-- Active striking typebar swinging from its slot to the center anvil -->
+            <g id="active-strike" class="active-strike">
+              <line id="strike-arm" x1="300" y1="112" x2="300" y2="8" stroke="url(#steel)" stroke-width="4" stroke-linecap="round" />
+              <rect id="strike-slug" x="294" y="2" width="12" height="11" rx="1.5" fill="url(#slug)" />
+            </g>
+            <!-- Center strike anvil / card holder -->
+            <path d="M 282 14 L 292 4 L 308 4 L 318 14 L 312 18 L 304 10 L 296 10 L 288 18 Z" fill="#8b8378" opacity="0.85" />
+          </svg>
+        </div>
+
+        <!-- Brass manufacturer nameplate -->
+        <div class="nameplate">
+          <span class="rivet"></span>
+          <span class="plate-text">MICA · LOOPED III · 4.85M</span>
+          <span class="rivet"></span>
+        </div>
+
+        <!-- Mechanical round typewriter keys -->
+        <div class="keybank">
+          <button id="generate-btn" class="tw-key primary" disabled>
+            <span class="key-cap">TYPE</span>
+          </button>
+          <button id="stop-btn" class="tw-key danger" disabled>
+            <span class="key-cap">STOP</span>
+          </button>
+          <button id="clear-btn" class="tw-key">
+            <span class="key-cap">NEW</span>
+          </button>
+        </div>
+
+        <!-- Brass tuning strip: Heat (temp), Tokens, Filament status -->
+        <div class="tuning-strip">
+          <div class="dial-group">
+            <label for="temperature">Heat</label>
+            <input id="temperature" type="range" min="0.50" max="1.30" step="0.02" value="0.72" />
+            <span id="temperature-display" class="dial-readout">0.72</span>
+          </div>
+
+          <div class="dial-group">
+            <label for="max-tokens">Tokens</label>
+            <input id="max-tokens" type="number" min="20" max="500" value="200" />
+          </div>
+
+          <div class="status-lamp">
+            <span class="lamp-bulb" id="lamp-bulb"></span>
+            <span id="status">Loading Mica Looped v3…</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Stamped prompt slips scattered on the desk ─────────────────────── -->
+    <section class="prompt-slips" aria-label="Sample openings">
+      <span class="slips-label">Case openings</span>
+      <div class="slips-row">
+        <button class="slip-btn" data-text="The rain came down hard on">The rain came down hard on…</button>
+        <button class="slip-btn" data-text="The fat man leaned back">The fat man leaned back…</button>
+        <button class="slip-btn" data-text="It was a dark and stormy night.">Dark and stormy night</button>
+        <button class="slip-btn" data-text="I lit a cigarette">I lit a cigarette…</button>
+        <button class="slip-btn" data-text="She walked into the room">She walked into the room…</button>
+        <button class="slip-btn" data-text="A bullet whizzed past">A bullet whizzed past…</button>
+        <button class="slip-btn" data-text="He was dead when I found him">He was dead when I found him…</button>
+        <button class="slip-btn" data-text="The door creaked open">The door creaked open…</button>
+      </div>
+    </section>
+
+    <footer class="desk-footer">
+      <p>
+        4.85M-parameter Convergent Looped Transformer trained 100% from scratch on Project Gutenberg &amp; 1920s pulp noir.
+        Runs locally in your browser via ONNX Runtime Web.
+        Mechanical sounds from <a href="https://github.com/orhun/daktilo" target="_blank" rel="noopener">daktilo</a>.
+      </p>
+    </footer>
+  </main>
+
+  <!-- Full-sheet reading overlay (pulled out of the roller) -->
+  <div id="sheet-modal" class="sheet-modal" hidden aria-modal="true" role="dialog" aria-label="Pulled manuscript sheet">
+    <div class="sheet-modal-backdrop" id="sheet-backdrop"></div>
+    <div class="sheet-modal-frame">
+      <div class="sheet-modal-actions">
+        <button id="copy-sheet-btn" class="brass-pill active">Copy text</button>
+        <button id="close-sheet-btn" class="brass-pill">Back to roller (Esc)</button>
+      </div>
+      <article class="paper pulled-paper">
+        <div class="paper-coffee-ring" aria-hidden="true"></div>
+        <div class="paper-margin-line" aria-hidden="true"></div>
+        <div class="paper-header">
+          <span id="pulled-sheet-location">891 POST ST · SAN FRANCISCO</span>
+          <span id="pulled-sheet-number">SHEET 01</span>
+        </div>
+        <div id="pulled-paper-text" class="paper-text"></div>
+      </article>
+    </div>
+  </div>
+
+  <script type="module" src="typewriter.js"></script>
+</body>
+</html>

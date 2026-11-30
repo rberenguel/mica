@@ -22,6 +22,7 @@ wheels/
 # ONNX — ignore by default, allow web assets
 *.onnx
 !llm/*.onnx
+!llm/**/*.onnx
 
 # Ignore experiment/back-up weights and checkpoints
 models/experiments/
