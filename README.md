@@ -139,7 +139,7 @@ uv run python src/export_onnx_looped_v3.py
 python -m http.server 8080 --directory llm
 ```
 
-Open `http://localhost:8080` for the two-way chooser between **Mica Noir** (`/mica-noir/` — 1928 hotel-room typewriter with swinging SVG hammers and [`orhun/daktilo`](https://github.com/orhun/daktilo) audio) and **The Poet** (`/the-poet/` — candlelit vellum with live single-stroke cursive), or jump to `/serious.html` (all-models workbench) and `/trace.html` (token trace viewer). All four default to **Looped v3 (4.85M)**.
+Open `http://localhost:8080` for the 3-wing triptych chooser between **Mica Noir** (`/mica-noir/` — 1928 typewriter with [`orhun/daktilo`](https://github.com/orhun/daktilo) audio), **The Poet** (`/the-poet/` — candlelit vellum with live single-stroke cursive), and **Haiku** (`/haiku/` — handmade washi rice paper with physical Xuan capillary sumi-e ink diffusion), or jump to `/serious.html` (all-models workbench) and `/trace.html` (token trace viewer). All default to **Looped v3 (4.85M)**.
 
 The trace viewer shows:
 - **Attention maps** — per-head weights across all 8 multi-resolution heads (`2×64d + 2×32d + 4×16d`)
@@ -158,6 +158,18 @@ Using the same 4.85M Looped v3 Gutenberg foundation (`models/experiments/looped_
 Open `http://localhost:8080/the-poet/` (when serving `llm/`) for the candlelit vellum & goose-quill UI:
 - **Continuous single-stroke cursive (`llm/the-poet/cursive.js`):** Renders every word directly onto `<canvas>` using Chaikin spline smoothing, organic hand jitter, and angled broad-nib pressure modulation.
 - **Rhyme- & meter-guided decoding (`llm/the-poet/poet.js`, `src/generate_keats.py`):** Supports Shakespearean (`4·4·4·2`, `ABAB CDCD EFEF GG`), Petrarchan (`8·6`, `ABBAABBA CDCDCD`), and Free Ode modes from any opening word or phrase.
+
+---
+
+## Haiku — Modern Short–Long–Short (`llm/haiku/`)
+
+Fine-tuned from the same 4.85M Looped v3 Gutenberg foundation on 15,562 literary modern English haikus (`haiku_val = 3.3417`, ppl `28.27`), with each poem bounded by `<|endoftext|>` so the model learns to land line 3 on a complete thought.
+
+![Haiku painted over handmade washi paper with a sumi-e ink wash and vermilion QR seal](haiku.jpg)
+
+Open `http://localhost:8080/haiku/` (when serving `llm/`) for the handmade *washi* & sumi-e studio:
+- **Daily Haiku:** Deterministically seeded by `YYYY-MM-DD` with a curated sensory concept (`quality + object`) and date stepper (`← · today · →`).
+- **Live streaming & sumi-e ink wash:** Streams letter by letter with zoom-in ink condensation over layered misty mountains, multi-bristle *feibai* brush strokes, and a scannable vermilion red-seal QR chop (plus native Web Share & PNG export).
 
 ---
 

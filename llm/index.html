@@ -28,25 +28,27 @@
     .foyer {
       position: relative;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       min-height: 100vh;
       width: 100%;
       background: var(--bg);
     }
 
-    /* Center slanted brass divider (nod to blot-painting chooser) */
-    .center-slash {
+    /* Slanted brass dividers between the 3 wings */
+    .slash {
       position: fixed;
-      top: 12vh;
-      bottom: 12vh;
-      left: 50%;
+      top: 13vh;
+      bottom: 13vh;
       width: 1px;
       background: linear-gradient(180deg, transparent, var(--gold-soft) 20%, var(--gold) 50%, var(--gold-soft) 80%, transparent);
-      transform: translateX(-50%) rotate(5deg);
+      transform: translateX(-50%) rotate(4deg);
       pointer-events: none;
       z-index: 20;
-      opacity: 0.7;
+      opacity: 0.65;
     }
+
+    .slash.s1 { left: 33.333%; }
+    .slash.s2 { left: 66.666%; }
 
     /* Top floating title crest */
     .crest {
@@ -115,6 +117,10 @@
       background-image: url('img/the_poet.jpg');
     }
 
+    .wing.haiku .wing-bg {
+      background-image: url('img/haiku.jpg');
+    }
+
     .wing-scrim {
       position: absolute;
       inset: 0;
@@ -176,10 +182,19 @@
 
     .wing.poet .wing-title {
       font-family: 'IM Fell English', Georgia, serif;
-      font-size: clamp(2.2rem, 4vw, 3.4rem);
+      font-size: clamp(2.0rem, 3.3vw, 3.0rem);
       letter-spacing: 0.06em;
       font-weight: 400;
       color: #f5e6c8;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+    }
+
+    .wing.haiku .wing-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.1rem, 3.4vw, 3.1rem);
+      letter-spacing: 0.16em;
+      font-weight: 400;
+      color: #f2ead9;
       text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
     }
 
@@ -253,20 +268,20 @@
       color: #4f4130;
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 900px) {
       .foyer {
         grid-template-columns: 1fr;
-        grid-template-rows: 1fr 1fr;
+        grid-template-rows: 1fr 1fr 1fr;
       }
-      .center-slash {
+      .slash {
         display: none;
       }
       .crest-sub {
         display: none;
       }
       .wing {
-        min-height: 50vh;
-        padding: 4.5rem 1.5rem 4.2rem;
+        min-height: 44vh;
+        padding: 4.2rem 1.5rem 3.8rem;
       }
     }
   </style>
@@ -292,7 +307,7 @@
       </div>
     </a>
 
-    <div class="center-slash" aria-hidden="true"></div>
+    <div class="slash s1" aria-hidden="true"></div>
 
     <a class="wing poet" href="the-poet/index.html">
       <div class="wing-bg" aria-hidden="true"></div>
@@ -305,6 +320,22 @@
           in live single-stroke cursive, guided by phonetic rhyme and pentameter.
         </p>
         <span class="wing-cta">Take Up the Quill →</span>
+      </div>
+    </a>
+
+    <div class="slash s2" aria-hidden="true"></div>
+
+    <a class="wing haiku" href="haiku/index.html">
+      <div class="wing-bg" aria-hidden="true"></div>
+      <div class="wing-scrim" aria-hidden="true"></div>
+      <div class="wing-content">
+        <span class="wing-era">Modern · Washi &amp; Sumi</span>
+        <h2 class="wing-title">HAIKU</h2>
+        <p class="wing-desc">
+          Three-line modern English haiku painted over handmade washi rice paper
+          with physical capillary sumi-e ink diffusion and complete-thought reranking.
+        </p>
+        <span class="wing-cta">Grind the Ink →</span>
       </div>
     </a>
   </main>

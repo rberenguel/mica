@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haiku — Washi &amp; Sumi</title>
+  <link rel="icon" type="image/png" href="../../icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="haiku.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <h1>Haiku</h1>
+      <span class="sub">modern short–long–short · 4.85M Looped v3</span>
+    </div>
+    <nav class="nav">
+      <a href="../index.html">Home</a>
+      <a href="../mica-noir/index.html">Mica Noir</a>
+      <a href="../the-poet/index.html">The Poet</a>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <!-- ── Daily Haiku Date Bar (drawhat-style deterministic daily seed) ─── -->
+    <div class="daily-bar">
+      <button id="prev-day" class="day-arrow" title="Previous day" aria-label="Previous day">←</button>
+      <button id="today-btn" class="day-label" title="Return to today's haiku">Today</button>
+      <button id="next-day" class="day-arrow" title="Next day" aria-label="Next day">→</button>
+    </div>
+
+    <!-- ── Handmade Washi & Sumi-e Kakemono Card ─────────────────────────── -->
+    <section class="scroll-wrap">
+      <article class="scroll-card" id="scroll-card">
+        <canvas id="sumi-canvas" class="sumi-canvas" aria-hidden="true"></canvas>
+
+        <div class="haiku-content">
+          <div id="haiku-lines" class="haiku-lines" aria-live="polite">
+            <span class="h-line">autumn rain</span>
+            <span class="h-line">an empty glass bottle</span>
+            <span class="h-line">in the cupboard</span>
+          </div>
+        </div>
+
+        <div class="scroll-meta">
+          <span id="syl-badge" class="syl-badge">3 · 6 · 4</span>
+          <span id="status" class="status">Grinding sumi ink…</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Minimalist Controls ───────────────────────────────────────────── -->
+    <section class="controls">
+      <div class="seed-row">
+        <input
+          id="seed-input"
+          type="text"
+          spellcheck="false"
+          placeholder="Optional seed (e.g. autumn rain, winter moon — or leave blank)"
+        />
+        <button id="compose-btn" class="hanko-btn" disabled title="Compose a new haiku">
+          <span class="hanko-kanji">俳</span>
+          <span class="hanko-label">Compose</span>
+        </button>
+      </div>
+
+      <div class="kigo-row" aria-label="Seasonal seeds">
+        <button class="kigo-btn" data-seed="">Unprompted</button>
+        <button class="kigo-btn" data-seed="autumn rain">autumn rain</button>
+        <button class="kigo-btn" data-seed="winter moon">winter moon</button>
+        <button class="kigo-btn" data-seed="first frost">first frost</button>
+        <button class="kigo-btn" data-seed="cherry blossoms">cherry blossoms</button>
+        <button class="kigo-btn" data-seed="evening mist">evening mist</button>
+        <button class="kigo-btn" data-seed="empty bench">empty bench</button>
+        <button class="kigo-btn" data-seed="cold tea">cold tea</button>
+        <button class="kigo-btn" data-seed="pine shadow">pine shadow</button>
+      </div>
+
+      <div class="util-row">
+        <div class="temp-group">
+          <label for="temperature">Wind</label>
+          <input id="temperature" type="range" min="0.50" max="0.95" step="0.02" value="0.68" />
+          <span id="temp-display">0.68</span>
+        </div>
+        <div class="util-btns">
+          <button id="copy-btn" class="quiet-btn">Copy</button>
+          <button id="share-btn" class="quiet-btn">Share</button>
+          <button id="save-btn" class="quiet-btn">Save PNG</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p>
+        4.85M-parameter Convergent Looped Transformer fine-tuned on 15,562 literary modern English haikus
+        with Best-of-6 complete-thought reranking and physical Xuan-paper sumi-e pigment diffusion.
+        Runs locally in your browser via ONNX Runtime Web.
+      </p>
+    </footer>
+  </main>
+
+  <script type="module" src="haiku.js"></script>
+</body>
+</html>
